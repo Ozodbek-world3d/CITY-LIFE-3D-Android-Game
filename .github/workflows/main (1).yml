@@ -1,0 +1,61 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        run: |
+          [ -f index.html ] || cp "index (1).html" index.html
+          mkdir -p /tmp/app/www
+          rsync -a --exclude=.git --exclude=.github --exclude=node_modules --exclude=android --exclude=www ./ /tmp/app/www/
+          cd /tmp/app
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/android@7
+          npm i -D @capacitor/cli@7
+          npx cap init "CITY LIFE 3D" ai.ozod.citylife3d --web-dir www
+          npx cap add android
+          cat > android/app/src/main/java/ai/ozod/citylife3d/MainActivity.java <<'JAVA'
+          package ai.ozod.citylife3d;
+
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (!hasFocus) return;
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat c =
+                      WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  c.hide(WindowInsetsCompat.Type.systemBars());
+              }
+          }
+          JAVA
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/icon_art"/>
+              <foreground android:drawable="@android:color/transparent"/>
+          </adaptive-icon>
+          XML
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp www/icon.png android/app/src/main/res/drawable-nodpi/icon_art.png
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cd android
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CITY-LIFE-3D-apk
+          path: /tmp/app/android/app/build/outputs/apk/debug/app-debug.apk
