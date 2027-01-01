@@ -14,7 +14,7 @@ jobs:
           java-version: 21
       - name: Build
         run: |
-          test -f index.html || { echo "index.html topilmadi"; exit 1; }
+          [ -f index.html ] || cp "index (1).html" index.html
           mkdir -p /tmp/app/www
           rsync -a --exclude=.git --exclude=.github --exclude=node_modules --exclude=android --exclude=www ./ /tmp/app/www/
           cd /tmp/app
