@@ -1,0 +1,155 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/ozodbek/world
+          cp index.html app/src/main/assets/index.html
+
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'END'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#2A62E0" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#FFE27A" android:pathData="M36,48a18,18 0 1,0 36,0a18,18 0 1,0 -36,0z"/>
+            <path android:fillColor="#0B1B3A" android:pathData="M20,66V38h15v28zM37,66V26h17v40zM68,66V30h15v36zM84,66V48h10v18z"/>
+            <path android:fillColor="#17B5C9" android:pathData="M52,66V52h3c0,-7 7,-9 8,-14c1,5 8,7 8,14h3v14z"/>
+            <path android:fillColor="#2FBF71" android:pathData="M0,66h108v42h-108z"/>
+            <path android:fillColor="#33404F" android:pathData="M47,66h14l17,42h-48z"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M52.5,72h3v7h-3zM52,85h4v10h-4z"/>
+          </vector>
+          END
+
+          # the same signing key on every build, so a new APK installs over the last one
+          base64 -d > citylife.keystore <<'END'
+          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
+          END
+
+          cat > settings.gradle <<'END'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          END
+
+          cat > app/build.gradle <<'END'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+              namespace 'com.ozodbek.world'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.ozodbek.citylife3d'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 19
+                  versionName '2.0'
+              }
+              signingConfigs {
+                  debug {
+                      storeFile rootProject.file('citylife.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+          END
+
+          cat > app/src/main/AndroidManifest.xml <<'END'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="CITY LIFE 3D" android:icon="@drawable/ic_launcher">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden"
+                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          END
+
+          cat > app/src/main/java/com/ozodbek/world/MainActivity.java <<'END'
+          package com.ozodbek.world;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  WebView web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.loadUrl("file:///android_asset/index.html");
+                  setContentView(web);
+              }
+          }
+          END
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CITY-LIFE-3D-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
